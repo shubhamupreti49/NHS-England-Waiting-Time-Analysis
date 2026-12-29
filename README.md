@@ -1,78 +1,67 @@
-# NHS-England-Waiting-Time-Analysis
-The NHS is failing despite record hiring. Integrating workforce and outcome data in R, this project exposes a critical "Efficiency Paradox." London, despite having the highest staffing density, suffers the worst wait times. The findings prove the crisis is structural: more resources alone cannot fix a broken process.
-# The Efficiency Gap: A Forensic Analysis of the NHS Crisis
+# NHS Waiting Times and Staffing by Region
 
-**Author:** Shubham Upreti  
-**Date:** December 2025  
-**Tech Stack:** R (Tidyverse, Janitor, Lubridate, GGplot2)
+Do NHS regions with more staff have shorter waits? This project compares waiting times and staffing across the seven NHS England regions in March 2025.
 
-## 🚨 The Executive Summary
-The UK National Health Service (NHS) is facing a historic collapse. Since 2020, the patient waiting list has tripled, leaving over **7 million people** stranded in a queue defined by chronic pain and delayed diagnoses.
+**Shubham Upreti · R (tidyverse, ggplot2)**
 
-This project interrogates a critical economic assumption: **Does increasing the workforce automatically reduce waiting times?**
+> **Correction:** an earlier version of this project said that London had the longest waits despite having the most staff. That was wrong. See [What changed](#what-changed).
 
-Using longitudinal workforce data and regional patient outcomes, this analysis exposes a **"Resource-Performance Gap."** The findings destroy the narrative that the crisis is purely a lack of funding—proving instead that it is a failure of structure.
+## Findings
 
----
+Regions with more staff relative to their waiting list had fewer long waits. The correlation is -0.79, but it rests on only seven regions and does not show that staffing caused shorter waits.
 
-## 📉 Key Findings
+| Region | On waiting list | Over 18 weeks | Staff (FTE) per 1,000 on list |
+| :-- | --: | --: | --: |
+| East of England | 947,045 | 44.9% | 137 |
+| Midlands | 1,391,255 | 42.7% | 187 |
+| North West | 1,031,774 | 42.7% | 200 |
+| South East | 1,091,910 | 40.6% | 170 |
+| London | 1,178,632 | 38.9% | 205 |
+| South West | 638,911 | 35.8% | 208 |
+| North East and Yorkshire | 993,890 | 33.9% | 222 |
 
-### 1. The London Paradox (Resource != Performance)
-Conventional wisdom suggests that more doctors equal faster care. My analysis proves the opposite in London.
-* **Input:** London possesses the **highest staffing density** in the NHS (76 FTE per 1,000 patients).
-* **Output:** Yet, it delivers the **worst performance**, with **42.5%** of patients waiting beyond the 18-week crisis threshold.
-* **Conclusion:** High resource intensity has decoupled from operational throughput.
+![Staff per 1,000 on the waiting list against the share waiting more than 18 weeks, by region](figures/03_staffing_and_waits.png)
 
-### 2. The Efficiency Frontier
-Conversely, the **North East & Yorkshire** region demonstrates "Lean Performance." Despite operating with **19% fewer staff** (64 FTE per 1,000 patients) than London, they achieve significantly better patient throughput.
+Across England:
 
-### 3. The Administrative Creep
-A longitudinal stream graph analysis (2010–2025) reveals that while workforce numbers have risen, a significant portion of this growth correlates with **administrative expansion** rather than direct clinical capacity.
+- The waiting list grew from about 4.6 million in February 2020 to 7.4 million in September 2025.
+- From September 2009 to June 2025, qualified clinical staff grew by 40% and infrastructure support by 18%.
 
----
+## Limitations
 
-## 🛠️ Methodology & Technical Approach
+- **Few data points:** seven regions in one month cannot support strong conclusions.
+- **Shared measure:** the staffing measure is divided by waiting list size. Long lists and long waits tend to go together, which could produce part of this pattern.
+- **No controls:** the analysis does not adjust for age, deprivation, illness or type of treatment.
+- **Regional averages:** they hide differences between hospitals and patients.
 
-This analysis integrates three distinct datasets comprising over **260,000 records**.
+## Run it
 
-### 1. Advanced Data Wrangling (The "Granularity Mismatch")
-A major technical hurdle was the mismatch between **Workforce Data** (Regional level) and **Patient Outcomes** (Provider level).
-* **Solution:** I engineered a custom **Regex (Regular Expression)** pipeline to map hundreds of inconsistent local provider names (e.g., specific hospital trusts) to the 7 standardized NHS Regions.
-* **Pivoting:** Transformed "wide" outcome data (100+ columns of wait buckets) into a "long" tidy format for granular distribution analysis.
+```bash
+Rscript 02_analysis.R
+```
 
-### 2. Visualization Strategy
-* **The Crisis Curve:** `geom_area` to visualize the post-2020 structural break.
-* **Efficiency Quadrants:** A scatterplot using `geom_vline` and `geom_hline` to partition regions into "Lean Performers" vs. "Resource Paradox" clusters.
-* **Workforce Composition:** A stream graph to track the ratio of clinical vs. non-clinical staff over 15 years.
+This recreates `figures/` and `results/`. It needs the R packages `tidyverse`, `janitor` and `ggrepel`.
 
----
+| File | Contents |
+| :-- | :-- |
+| `01_prepare_data.R` | Builds the waiting time extract from the full NHS file (85 MB, not included) |
+| `02_analysis.R` | Region mapping, calculations and figures |
+| `data/rtt_incomplete_march_2025.csv` | Waiting list by local area and weeks waited, March 2025 |
+| `data/NHS_Workforce_Statistics.csv` | Staff numbers by region and role |
+| `data/NHS_cleaned.csv` | National waiting list over time, cleaned from `NHS_timeseries.csv` |
 
-## 📂 Data Structure
+Data source: [NHS England statistics](https://www.england.nhs.uk/statistics/statistical-work-areas/rtt-waiting-times/).
 
-| File Name | Description | Dimensions |
-| :--- | :--- | :--- |
-| `NHS_cleaned.csv` | Longitudinal referral timeseries (2007-2025) | 240 x 45 |
-| `RTT_NHS_March.csv` | Regional wait-time snapshot (March 2025) | 185k x 121 |
-| `NHS_Workforce_Statistics.csv` | Full-Time Equivalent (FTE) staffing numbers | 82k x 7 |
+## What changed
 
----
+The first version, from December 2025, had three errors:
 
-## 📊 Visuals
-Make sure to check out the animated plots that i generated in R studio using gganimate.
+1. **Region mapping:** it matched only two of the seven regions, because most local areas are named after counties. The code now maps all 42 areas and stops if any are missing.
+2. **Waiting time bands:** it counted people waiting 10 to 11 weeks as waiting more than 18 weeks.
+3. **Double counting:** it combined people still waiting with completed and new cases, and added specialty totals to individual specialties.
 
----
+It also said that staff growth was mainly administrative. The workforce data does not support that.
 
-## ⚖️ Ethical Considerations
-**The Ecological Fallacy:** This analysis relies on regional averages. While statistically necessary for macro-analysis, it risks masking the "long tail" of acute suffering faced by individual patients. A region labeled "efficient" may still contain thousands of patients in chronic pain.
+## AI use
 
-## 🤖 AI Use Statement
-This project utilizes a **Hybrid Intelligence** approach.
-* **Human:** Hypothesis generation, statistical logic, narrative framing, and final code validation.
-* **AI (Gemini):** Used to generate complex Regex patterns for provider-to-region mapping and to refine `ggplot2` aesthetic themes. All code was manually debugged and verified.
-
----
-
-## 🚀 How to Run
-1. Clone this repo.
-2. Open `NHS_Efficiency.Rproj`.
-3. Run `final_analysis.qmd` to render the full report.
+Gemini helped with region mapping patterns and chart styling in the first version. Claude helped find and correct the errors above.
